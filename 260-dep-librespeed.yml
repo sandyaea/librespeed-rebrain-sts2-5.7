@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: librespeed
+  name: librespeed
+  namespace: final
+spec:
+  selector:
+    matchLabels:
+      app: librespeed
+  template:
+    metadata:
+      labels:
+        app: librespeed
+        app.kubernetes.io/instance: librespeed
+    spec:
+      containers:
+      - image: registry.gitlab.rebrainme.study/streams/devops/kubernetes-base-resources/images/speedtest:5.3
+        name: speedtest
+        ports:
+        - name: http
+          containerPort: 80
+          protocol: TCP
+        envFrom:
+        - configMapRef:
+            name: librespeed-env
+        env:
+        - name: PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: librespeed-secret
+              key: password
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: librespeed-secret
+              key: db-password
+        volumeMounts:
+        - name: servers-config
+          mountPath: /servers.json
+          subPath: servers.json
+      volumes:
+      - name: servers-config
+        configMap:
+          name: librespeed-servers
+      imagePullSecrets:
+      - name: registrysecret
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
